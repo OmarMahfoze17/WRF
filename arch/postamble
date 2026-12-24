@@ -3,8 +3,16 @@
 
 FGREP = fgrep -iq
 
+# Set MUI_PATH to enable MUI coupling. Override MUI_LIBS if extra libraries are needed (e.g. -lmpi_cxx).
+ifneq ($(strip $(MUI_PATH)),)
+MUI_FORTRAN_PATH ?= $(MUI_PATH)/wrappers/Fortran
+MUI_DEFS          = -Dkey_cpp_mui
+MUI_INC           = -I$(MUI_FORTRAN_PATH)
+MUI_LIBS         ?= -L$(MUI_FORTRAN_PATH) -lMUI_Fortran_wrapper -lstdc++ -Wl,-rpath,$(MUI_FORTRAN_PATH)
+endif
+
 ARCHFLAGS       =    $(COREDEFS) -DIWORDSIZE=$(IWORDSIZE) -DDWORDSIZE=$(DWORDSIZE) -DRWORDSIZE=$(RWORDSIZE) -DLWORDSIZE=$(LWORDSIZE) \
-                     $(ARCH_LOCAL) \
+                     $(ARCH_LOCAL) $(MUI_DEFS) \
                      $(DA_ARCHFLAGS) \
                       CONFIGURE_DMPARALLEL \
                       CONFIGURE_STUBMPI \
@@ -55,11 +63,12 @@ INCLUDE_MODULES =    $(MODULE_SRCH_FLAG) \
                       -I$(WRF_SRC_ROOT_DIR)/wrftladj \
                       -I$(WRF_SRC_ROOT_DIR)/chem -I$(WRF_SRC_ROOT_DIR)/inc \
                       -I$(NETCDFPATH)/include \
+                      $(MUI_INC) \
                       CONFIGURE_RTTOV_INC CONFIGURE_CTSM_INC
 REGISTRY        =    Registry
 CC_TOOLS_CFLAGS = CONFIGURE_NMM_CORE
 
-LIB             =    $(LIB_BUNDLED) $(LIB_EXTERNAL) $(LIB_LOCAL) $(LIB_WRF_HYDRO) CONFIGURE_CTSM_LIB
+LIB             =    $(LIB_BUNDLED) $(LIB_EXTERNAL) $(LIB_LOCAL) $(LIB_WRF_HYDRO) $(MUI_LIBS) CONFIGURE_CTSM_LIB
 LDFLAGS         =    $(OMP) $(FCFLAGS) $(LDFLAGS_LOCAL) CONFIGURE_LDFLAGS
 ENVCOMPDEFS     =    CONFIGURE_COMPILEFLAGS
 CPPFLAGS        =    $(ARCHFLAGS) $(ENVCOMPDEFS) -I$(LIBINCLUDE) $(TRADFLAG) CONFIGURE_COMMS_INCLUDE
